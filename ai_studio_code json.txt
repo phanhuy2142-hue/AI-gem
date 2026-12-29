@@ -1,0 +1,11 @@
+{
+  "name": "floracare-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0"
+  }
+}
