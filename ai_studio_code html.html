@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f5132">
+<title>FloraCare AI — Bác sĩ Cây trồng</title>
+<style>
+:root{
+  --bg:#f2f6f3;--surface:#ffffff;--ink:#132a1f;--muted:#5c7065;--line:#dce7df;
+  --brand:#0f6b46;--brand2:#1e9463;--mint:#e6f4ec;--amber:#b45309;--amber-bg:#fef3c7;
+  --red:#b91c1c;--red-bg:#fee2e2;--ok:#15803d;--ok-bg:#dcfce7;
+  --radius:20px;--shadow:0 14px 38px rgba(15,60,38,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(circle at 12% 0%,#daf0e2 0,transparent 32rem),
+             radial-gradient(circle at 92% 15%,#e5f3ea 0,transparent 28rem),var(--bg);
+  line-height:1.55;
+}
+header{
+  position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  padding:12px max(4vw,18px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.4px}
+.brand-ico{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:19px;
+}
+.mode-switch{
+  display:inline-flex;background:#ebf3ee;padding:4px;border-radius:12px;border:1px solid var(--line);gap:4px;
+}
+.mode-switch button{
+  border:0;background:transparent;color:var(--muted);padding:7px 12px;border-radius:9px;
+  font:inherit;font-size:12px;font-weight:700;cursor:pointer;box-shadow:none;
+}
+.mode-switch button.active{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+main{max-width:1140px;margin:0 auto;padding:28px 18px 48px}
+.hero{text-align:center;max-width:720px;margin:0 auto 26px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;
+  background:var(--mint);color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.6px;
+}
+.hero h1{margin:10px 0 8px;font-size:clamp(26px,4.5vw,42px);letter-spacing:-1.2px;color:#0e3724}
+.hero p{margin:0;color:var(--muted);font-size:15px}
+
+.workspace{display:grid;grid-template-columns:1fr 1.05fr;gap:22px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:18px}
+.sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+
+.stage{
+  position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;
+  background:linear-gradient(145deg,#0f2b1d,#1a4831);display:grid;place-items:center;
+  border:2px dashed transparent;transition:.2s;
+}
+.stage.dragover{border-color:#4ade80;filter:brightness(1.08)}
+.stage video,.stage canvas{width:100%;height:100%;object-fit:cover;display:none}
+.guide-box{
+  position:absolute;inset:12%;border:2px dashed rgba(255,255,255,.72);border-radius:16px;
+  pointer-events:none;display:none;
+}
+.picker{
+  position:relative;z-index:2;width:min(86%,310px);background:rgba(255,255,255,.95);
+  border-radius:16px;padding:20px 16px;text-align:center;display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 14px 34px rgba(0,0,0,.22);
+}
+.picker small{font-size:11px;color:var(--muted)}
+.cam-bar{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;
+  display:none;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 20px);
+}
+.close-x{
+  position:absolute;top:10px;right:10px;z-index:5;display:none;width:34px;height:34px;
+  border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:20px;cursor:pointer;
+}
+
+.btn{
+  border:0;border-radius:12px;padding:11px 16px;font:inherit;font-size:13px;font-weight:700;
+  cursor:pointer;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.16s;
+}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:#edf5ef;color:var(--brand);border:1px solid #d1e4d7}
+.upload-lbl{cursor:pointer}
+.upload-lbl input{display:none}
+
+.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.action-row .btn{flex:1}
+.meta-line{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+
+.empty-state{
+  min-height:310px;display:grid;place-items:center;text-align:center;padding:24px;
+  background:#f7fbf8;border:1px dashed #cce0d2;border-radius:16px;color:var(--muted);font-size:13px;
+}
+.loading{
+  display:none;padding:28px 16px;text-align:center;background:#f4faf6;border-radius:16px;
+  border:1px solid var(--line);
+}
+.spinner{
+  width:34px;height:34px;border:3px solid #d1e6d8;border-top-color:var(--brand);
+  border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.report{display:none}
+.status-banner{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 14px;border-radius:14px;margin-bottom:14px;
+}
+.status-banner.healthy{background:var(--ok-bg);color:var(--ok)}
+.status-banner.mild,.status-banner.moderate{background:var(--amber-bg);color:var(--amber)}
+.status-banner.severe,.status-banner.unknown{background:var(--red-bg);color:var(--red)}
+.status-banner h3{margin:0;font-size:17px}
+.tag-mini{font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.75)}
+
+.kv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kv{background:#f7fbf8;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kv span{display:block;font-size:11px;color:var(--muted)}
+.kv b{font-size:13px}
+
+.section-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.section-block h4{margin:0 0 6px;font-size:14px;color:var(--brand)}
+.section-block ul{margin:0;padding-left:18px;font-size:13px;color:#374b40}
+.section-block li{margin:4px 0}
+.warn-box{
+  margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;
+  border-radius:11px;font-size:12px;color:#78350f;
+}
+.err-box{
+  display:none;padding:16px;border-radius:14px;background:var(--red-bg);border:1px solid #fecaca;
+  color:var(--red);font-size:13px;
+}
+
+.chat-box{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.chat-row{display:flex;gap:8px}
+.chat-row input{
+  flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:13px;
+}
+.chat-log{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.5}
+.msg.u{background:#e9f4ec;align-self:flex-end;max-width:85%;font-weight:600}
+.msg.ai{background:#f7f9f8;border:1px solid var(--line);align-self:flex-start;max-width:95%}
+
+.history-card{margin-top:22px}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.history-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.h-item{
+  display:flex;gap:11px;align-items:center;padding:10px;border:1px solid var(--line);
+  border-radius:14px;background:#fbfdfb;cursor:pointer;transition:.15s;
+}
+.h-item:hover{border-color:var(--brand2);background:#f3faf5}
+.h-item img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#e5efe8}
+.h-item b{display:block;font-size:13px;line-height:1.3}
+.h-item small{font-size:11px;color:var(--muted)}
+
+footer{text-align:center;font-size:12px;color:var(--muted);padding:28px 16px}
+@media(max-width:860px){.workspace{grid-template-columns:1fr}.kv-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="brand-ico">🌱</div>FloraCare AI</div>
+  <div class="mode-switch" role="group" aria-label="Chọn tốc độ AI">
+    <button id="fastBtn" class="active" type="button">⚡ Siêu nhanh</button>
+    <button id="deepBtn" type="button">🧠 Chuyên sâu</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="pill">GEMINI MULTIMODAL • CHẨN ĐOÁN MỌI CÂY TRỒNG</span>
+    <h1>Kiểm tra bệnh cây trồng trong 1 giây</h1>
+    <p>Chụp ảnh, tải tệp, kéo-thả hoặc nhấn <b>Ctrl+V</b> để dán ảnh lá/thân/quả cây cần kiểm tra.</p>
+  </section>
+
+  <div class="workspace">
+    <!-- Cột trái: Camera & Ảnh -->
+    <section class="card">
+      <h2>📷 Đưa ảnh cây trồng vào</h2>
+      <p class="sub">Chụp cận cảnh vùng lá hoặc thân có dấu hiệu bất thường, đủ sáng.</p>
+
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="guide-box" id="guideBox"></div>
+        <button class="close-x" id="closeBtn" type="button" title="Chọn ảnh khác">×</button>
+
+        <div class="picker" id="picker">
+          <b>Bắt đầu kiểm tra</b>
+          <button class="btn" id="startCam" type="button">📷 Mở camera</button>
+          <label class="btn sec upload-lbl">🖼️ Chọn ảnh từ máy
+            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <small>Hoặc kéo-thả ảnh vào đây / bấm Ctrl+V</small>
+        </div>
+
+        <div class="cam-bar" id="camBar">
+          <button class="btn" id="snapBtn" type="button">Chụp ảnh</button>
+          <button class="btn sec" id="retakeBtn" type="button">Chụp lại</button>
+          <button class="btn sec" id="stopCamBtn" type="button">Tắt camera</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="analyzeBtn" type="button" disabled>✨ Chẩn đoán ngay</button>
+      </div>
+      <div class="meta-line" id="statusText">Chưa có ảnh. Hỗ trợ JPG, PNG, WEBP.</div>
+    </section>
+
+    <!-- Cột phải: Kết quả & Hỏi đáp -->
+    <section class="card">
+      <h2>🩺 Kết quả chẩn đoán</h2>
+      <p class="sub">Phân tích triệu chứng, nguyên nhân và cách xử lý an toàn.</p>
+
+      <div class="empty-state" id="emptyState">
+        <div>
+          <div style="font-size:44px;margin-bottom:8px">🍃</div>
+          <b>Đang chờ ảnh của bạn</b><br>
+          Hệ thống tự nén ảnh gọn nhẹ trước khi gửi AI.
+        </div>
+      </div>
+
+      <div class="loading" id="loadingBox">
+        <div class="spinner"></div>
+        <b>AI đang quan sát vết bệnh…</b>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px" id="modelLabel">Đang dùng chế độ Siêu nhanh</div>
+      </div>
+
+      <div class="err-box" id="errBox"></div>
+
+      <div class="report" id="reportBox">
+        <div class="status-banner" id="statusBanner">
+          <div>
+            <small id="plantLabel" style="font-weight:700;opacity:.85"></small>
+            <h3 id="diseaseTitle"></h3>
+          </div>
+          <span class="tag-mini" id="severityTag"></span>
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv"><span>Loại cây</span><b id="kvPlant">—</b></div>
+          <div class="kv"><span>Nguyên nhân</span><b id="kvCause">—</b></div>
+          <div class="kv"><span>Độ tự tin</span><b id="kvConf">—</b></div>
+        </div>
+
+        <div class="section-block">
+          <h4>🔍 Triệu chứng quan sát</h4>
+          <ul id="symList"></ul>
+        </div>
+        <div class="section-block">
+          <h4>🛠️ Hướng xử lý gợi ý</h4>
+          <ul id="treatList"></ul>
+        </div>
+        <div class="section-block">
+          <h4>🛡️ Phòng ngừa</h4>
+          <ul id="prevList"></ul>
+        </div>
+
+        <div class="warn-box" id="warnBox"></div>
+
+        <div class="chat-box">
+          <h4 style="margin:0 0 8px;font-size:14px">💬 Hỏi thêm về cây này</h4>
+          <div class="chat-row">
+            <input id="chatInput" type="text" placeholder="VD: Bệnh này có lây không? Tưới nước sao cho đúng?">
+            <button class="btn sec" id="chatSendBtn" type="button">Gửi</button>
+          </div>
+          <div class="chat-log" id="chatLog"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card history-card">
+    <div class="history-head">
+      <div>
+        <h2>🕘 Lịch sử chẩn đoán</h2>
+        <p class="sub" style="margin:0">Bấm vào từng thẻ để xem lại kết quả cũ.</p>
+      </div>
+      <button class="btn sec" id="clearHistBtn" type="button">Xóa lịch sử</button>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </section>
+</main>
+
+<footer>FloraCare AI · Chạy trên Netlify Functions + Google Gemini · Kết quả mang tính tham khảo</footer>
+
+<script>
+const HIST_KEY = 'floraCareHistoryV1';
+const STATUS_MAP = {
+  healthy: 'Khỏe mạnh',
+  mild: 'Bệnh nhẹ',
+  moderate: 'Trung bình',
+  severe: 'Nặng',
+  unknown: 'Chưa xác định',
+};
+
+const stage = document.getElementById('stage');
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const guideBox = document.getElementById('guideBox');
+const picker = document.getElementById('picker');
+const camBar = document.getElementById('camBar');
+const closeBtn = document.getElementById('closeBtn');
+const fileInput = document.getElementById('fileInput');
+
+const startCam = document.getElementById('startCam');
+const snapBtn = document.getElementById('snapBtn');
+const retakeBtn = document.getElementById('retakeBtn');
+const stopCamBtn = document.getElementById('stopCamBtn');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const statusText = document.getElementById('statusText');
+
+const fastBtn = document.getElementById('fastBtn');
+const deepBtn = document.getElementById('deepBtn');
+const emptyState = document.getElementById('emptyState');
+const loadingBox = document.getElementById('loadingBox');
+const modelLabel = document.getElementById('modelLabel');
+const errBox = document.getElementById('errBox');
+const reportBox = document.getElementById('reportBox');
+
+const chatInput = document.getElementById('chatInput');
+const chatSendBtn = document.getElementById('chatSendBtn');
+const chatLog = document.getElementById('chatLog');
+
+let stream = null;
+let hasImage = false;
+let deepMode = false;
+let lastDiagnosis = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+fastBtn.onclick = () => { deepMode = false; fastBtn.classList.add('active'); deepBtn.classList.remove('active'); };
+deepBtn.onclick = () => { deepMode = true; deepBtn.classList.add('active'); fastBtn.classList.remove('active'); };
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+
+function setStage(mode) {
+  picker.style.display = mode === 'idle' ? 'flex' : 'none';
+  camBar.style.display = mode === 'idle' ? 'none' : 'flex';
+  video.style.display = mode === 'live' ? 'block' : 'none';
+  guideBox.style.display = mode === 'live' ? 'block' : 'none';
+  canvas.style.display = mode === 'photo' ? 'block' : 'none';
+  closeBtn.style.display = mode === 'photo' ? 'block' : 'none';
+
+  snapBtn.style.display = mode === 'live' ? 'inline-flex' : 'none';
+  retakeBtn.style.display = (mode === 'photo' && stream) ? 'inline-flex' : 'none';
+  stopCamBtn.style.display = stream ? 'inline-flex' : 'none';
+  analyzeBtn.disabled = mode !== 'photo';
+}
+
+function loadImageSource(src, label) {
+  const img = new Image();
+  img.onload = () => {
+    stopCamera();
+    const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    hasImage = true;
+    setStage('photo');
+    statusText.textContent = `Đã nạp ${label} (${canvas.width} × ${canvas.height} px)`;
+  };
+  img.onerror = () => { statusText.textContent = 'Không đọc được tệp ảnh này.'; };
+  img.src = src;
+}
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    statusText.textContent = 'Vui lòng chọn tệp ảnh JPG, PNG hoặc WEBP.';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => loadImageSource(reader.result, file.name);
+  reader.readAsDataURL(file);
+}
+
+startCam.onclick = async () => {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    hasImage = false;
+    setStage('live');
+    statusText.textContent = 'Đưa lá cây vào khung rồi bấm Chụp ảnh.';
+  } catch (e) {
+    statusText.textContent = 'Không mở được camera: ' + e.message;
+  }
+};
+
+snapBtn.onclick = () => {
+  if (!stream || !video.videoWidth) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  hasImage = true;
+  setStage('photo');
+  statusText.textContent = `Đã chụp ảnh (${canvas.width} × ${canvas.height} px). Bấm Chẩn đoán ngay!`;
+};
+
+retakeBtn.onclick = () => {
+  if (!stream) return;
+  hasImage = false;
+  setStage('live');
+};
+
+function resetAll() {
+  stopCamera();
+  hasImage = false;
+  fileInput.value = '';
+  setStage('idle');
+  statusText.textContent = 'Chưa có ảnh. Hỗ trợ JPG, PNG, WEBP.';
+}
+stopCamBtn.onclick = resetAll;
+closeBtn.onclick = resetAll;
+
+fileInput.onchange = () => handleFile(fileInput.files?.[0]);
+
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('dragover'); });
+stage.addEventListener('dragleave', () => stage.classList.remove('dragover'));
+stage.addEventListener('drop', e => {
+  e.preventDefault(); stage.classList.remove('dragover');
+  handleFile(e.dataTransfer?.files?.[0]);
+});
+window.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(x => x.type.startsWith('image/'));
+  if (item) handleFile(item.getAsFile());
+});
+
+function resizeToDataUrl(maxDim, quality) {
+  const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(canvas.width * scale));
+  c.height = Math.max(1, Math.round(canvas.height * scale));
+  c.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+
+function renderDiagnosis(d, metaText = '') {
+  lastDiagnosis = d;
+  const banner = document.getElementById('statusBanner');
+  banner.className = 'status-banner ' + (d.health_status || 'unknown');
+  document.getElementById('plantLabel').textContent = d.is_plant ? `Cây: ${d.plant_name}` : 'Không phải ảnh cây trồng';
+  document.getElementById('diseaseTitle').textContent = d.disease_name || 'Chưa xác định';
+  document.getElementById('severityTag').textContent = STATUS_MAP[d.health_status] || 'Chưa rõ';
+
+  document.getElementById('kvPlant').textContent = d.plant_name || '—';
+  document.getElementById('kvCause').textContent = d.cause_type || '—';
+  document.getElementById('kvConf').textContent = d.confidence_level || '—';
+
+  const fillList = (id, arr) => {
+    document.getElementById(id).innerHTML = (arr && arr.length ? arr : ['Không có dữ liệu'])
+      .map(x => `<li>${esc(x)}</li>`).join('');
+  };
+  fillList('symList', d.symptoms);
+  fillList('treatList', d.treatment_steps);
+  fillList('prevList', d.prevention_tips);
+
+  const warnBox = document.getElementById('warnBox');
+  warnBox.textContent = (d.warning || 'Kết quả chỉ mang tính tham khảo.') + (metaText ? ` · ${metaText}` : '');
+
+  emptyState.style.display = 'none';
+  errBox.style.display = 'none';
+  loadingBox.style.display = 'none';
+  reportBox.style.display = 'block';
+  chatLog.innerHTML = '';
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; }
+}
+function saveHistory(d, thumb) {
+  try {
+    const list = getHistory();
+    list.unshift({
+      id: Date.now().toString(36),
+      time: new Date().toLocaleString('vi-VN'),
+      thumb,
+      data: d,
+    });
+    localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 12)));
+    renderHistory();
+  } catch { /* bỏ qua nếu đầy bộ nhớ trình duyệt */ }
+}
+function renderHistory() {
+  const list = getHistory();
+  const grid = document.getElementById('historyGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div style="font-size:13px;color:var(--muted)">Chưa có lịch sử chẩn đoán nào.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(item => `
+    <div class="h-item" data-id="${esc(item.id)}">
+      <img src="${esc(item.thumb)}" alt="Ảnh cây">
+      <div>
+        <b>${esc(item.data.disease_name)}</b>
+        <small>${esc(item.data.plant_name)} · ${esc(item.time)}</small>
+      </div>
+    </div>
+  `).join('');
+}
+document.getElementById('historyGrid').onclick = e => {
+  const card = e.target.closest('.h-item');
+  if (!card) return;
+  const item = getHistory().find(x => x.id === card.dataset.id);
+  if (item) renderDiagnosis(item.data, 'Xem lại từ lịch sử');
+};
+document.getElementById('clearHistBtn').onclick = () => {
+  localStorage.removeItem(HIST_KEY);
+  renderHistory();
+};
+renderHistory();
+
+analyzeBtn.onclick = async () => {
+  if (!hasImage) return;
+  const t0 = performance.now();
+  analyzeBtn.disabled = true;
+  emptyState.style.display = 'none';
+  reportBox.style.display = 'none';
+  errBox.style.display = 'none';
+  loadingBox.style.display = 'block';
+  modelLabel.textContent = deepMode ? 'Đang dùng chế độ Chuyên sâu (3.8-flash)' : 'Đang dùng chế độ Siêu nhanh (3.5-flash-lite)';
+
+  try {
+    const dataUrl = resizeToDataUrl(768, 0.8);
+    const base64 = dataUrl.split(',')[1];
+    const thumb = resizeToDataUrl(140, 0.6);
+
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'diagnose', deepMode, imageBase64: base64, mimeType: 'image/jpeg' }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    renderDiagnosis(json.data, `Phân tích trong ${sec}s (${json.model})`);
+    saveHistory(json.data, thumb);
+    statusText.textContent = `Hoàn tất sau ${sec} giây.`;
+  } catch (e) {
+    loadingBox.style.display = 'none';
+    errBox.style.display = 'block';
+    errBox.innerHTML = `<b>Không kết nối được AI:</b> ${esc(e.message)}<br><small>Kiểm tra đã đặt biến <code>GEMINI_API_KEY</code> trên Netlify và chạy Trigger deploy lại chưa.</small>`;
+  } finally {
+    analyzeBtn.disabled = false;
+  }
+};
+
+async function sendChat() {
+  const q = chatInput.value.trim();
+  if (!q || !lastDiagnosis) return;
+  chatInput.value = '';
+  chatSendBtn.disabled = true;
+
+  chatLog.insertAdjacentHTML('beforeend', `<div class="msg u">${esc(q)}</div>`);
+  const waitId = 'w-' + Date.now();
+  chatLog.insertAdjacentHTML('beforeend', `<div class="msg ai" id="${waitId}">Đang trả lời…</div>`);
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'chat', question: q, diagnosisContext: lastDiagnosis }),
+    });
+    const json = await res.json();
+    document.getElementById(waitId).textContent = json.ok ? json.answer : ('Lỗi: ' + json.error);
+  } catch (e) {
+    document.getElementById(waitId).textContent = 'Lỗi kết nối: ' + e.message;
+  } finally {
+    chatSendBtn.disabled = false;
+  }
+}
+chatSendBtn.onclick = sendChat;
+chatInput.onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+window.addEventListener('pagehide', stopCamera);
+</script>
+</body>
+</html>
